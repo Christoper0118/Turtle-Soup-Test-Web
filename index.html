@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>海龟汤小游戏 · Demo</title>
+<style>
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; }
+    #log { white-space: pre-wrap; border: 1px solid #ddd; padding: 10px; height: 300px; overflow-y: auto; }
+</style>
+</head>
+<body>
+
+<h2>海龟汤小游戏 Demo</h2>
+
+<!-- 输入 API 密钥 -->
+<label>请输入你的大模型 API 密钥：</label><br>
+<input id="apikey" type="password" style="width:100%;" placeholder="在这里输入你的密钥"><br><br>
+
+<!-- 输入用户问题 -->
+<textarea id="userInput" rows="3" style="width:100%;" placeholder="输入你的问题，例如：凶手是男人吗？"></textarea><br>
+<button onclick="ask()">发送问题</button>
+
+<h3>对话记录</h3>
+<div id="log"></div>
+
+<script>
+const systemPrompt = `
+你是海龟汤游戏的主持人。
+
+规则：
+1. 你只能回答 "是"、"否"、"无关"。
+2. 不允许解释原因。
+3. 不允许提供提示。
+4. 不允许给出剧情。
+5. 如果问题无法用三种回答回应，回答“无关”。
+
+秘密答案（示例）：一个男人掉进井里，因为他去看望妻子时没注意脚下。
+
+注意：你不能直接泄露这个答案。
+`;
+
+async function ask() {
+    const apikey = document.getElementById("apikey").value.trim();
+    const question = document.getElementById("userInput").value.trim();
+    if (!apikey) return alert("请先输入 API 密钥！");
+    if (!question) return alert("请输入问题！");
+
+    appendLog("你：" + question);
+
+    const response = await fetch("https://api.siliconflow.cn/v1/chat/completions", {
+        method: "POST",
+        headers: {
+            "Authorization": "Bearer " + apikey,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            model: "Qwen/Qwen2.5-7B-Instruct",
+            messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: question }
+            ]
+        })
+    });
+
+    const data = await response.json();
+    const reply = data.choices?.[0]?.message?.content || "（无响应）";
+    appendLog("AI：" + reply);
+
+    document.getElementById("userInput").value = "";
+}
+
+function appendLog(text) {
+    const log = document.getElementById("log");
+    log.textContent += text + "\n";
+    log.scrollTop = log.scrollHeight;
+}
+</script>
+
+</body>
+</html>
